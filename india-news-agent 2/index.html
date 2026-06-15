@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>India Financial News AI Agent Dashboard</title>
+  <!-- Outfit & Inter Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom Styling -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- App Container -->
+  <div class="app-container">
+    
+    <!-- Top Index Ticker -->
+    <header class="app-header">
+      <div class="logo-area">
+        <div class="agent-pulse"></div>
+        <div class="logo-text">
+          <h1>FINANCE<span>AGENT</span></h1>
+          <span class="badge-agent">AI News Analyst v1.0</span>
+        </div>
+      </div>
+      
+      <!-- Live Market Indices Row -->
+      <div class="indices-ticker-container" id="indices-ticker">
+        <div class="ticker-loading">Loading market indices...</div>
+      </div>
+    </header>
+
+    <!-- Main Grid Layout -->
+    <div class="dashboard-grid">
+      
+      <!-- Left Sidebar: Controls & Settings -->
+      <aside class="sidebar-panel">
+        
+        <!-- API Configuration Card -->
+        <div class="control-card">
+          <div class="card-header">
+            <i data-lucide="key-round" class="icon-accent"></i>
+            <h3>Gemini API Key</h3>
+          </div>
+          <p class="card-desc">Required to run sentiment ratings. Uses the 100% free Gemini 1.5 Flash tier.</p>
+          <div class="api-input-wrapper">
+            <input type="password" id="gemini-key-input" placeholder="Paste Gemini API Key here...">
+            <button id="toggle-key-btn" title="Toggle visibility">
+              <i data-lucide="eye"></i>
+            </button>
+          </div>
+          <div class="key-status-msg" id="key-status">
+            <span class="status-dot dot-warn"></span>
+            <span>Checking API Key status...</span>
+          </div>
+        </div>
+
+        <!-- Scraping & Analysis Card -->
+        <div class="control-card">
+          <div class="card-header">
+            <i data-lucide="rss" class="icon-accent"></i>
+            <h3>News Research Agent</h3>
+          </div>
+          <div class="form-group">
+            <label for="search-query">Scraper Search Terms</label>
+            <input type="text" id="search-query" value="Sensex OR Nifty OR (Indian stock market) OR (Indian economy)" placeholder="Enter keywords...">
+          </div>
+          
+          <button id="trigger-scrape-btn" class="btn-primary">
+            <i data-lucide="play" class="btn-icon"></i>
+            <span>Run News Analysis</span>
+          </button>
+          
+          <div class="progress-bar-container" id="scrape-progress-container" style="display: none;">
+            <div class="progress-bar-label">
+              <span id="progress-status">Analyzing news...</span>
+              <span id="progress-percent">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sector Filters -->
+        <div class="control-card">
+          <div class="card-header">
+            <i data-lucide="filter" class="icon-accent"></i>
+            <h3>Filter by Sector</h3>
+          </div>
+          <div class="sector-pills" id="sector-filters">
+            <button class="sector-pill active" data-sector="all">All Sectors</button>
+            <button class="sector-pill" data-sector="Macroeconomy">Macroeconomy</button>
+            <button class="sector-pill" data-sector="Banking & Finance">Banking & Finance</button>
+            <button class="sector-pill" data-sector="IT & Tech">IT & Tech</button>
+            <button class="sector-pill" data-sector="Automobile">Automobile</button>
+            <button class="sector-pill" data-sector="Energy & Power">Energy & Power</button>
+            <button class="sector-pill" data-sector="Infrastructure">Infrastructure</button>
+            <button class="sector-pill" data-sector="Pharma & Healthcare">Pharma & Healthcare</button>
+            <button class="sector-pill" data-sector="FMCG">FMCG</button>
+            <button class="sector-pill" data-sector="Other">Other</button>
+          </div>
+        </div>
+
+        <!-- Database Maintenance -->
+        <div class="control-card db-card">
+          <div class="card-header">
+            <i data-lucide="database" class="icon-accent"></i>
+            <h3>Local Database</h3>
+          </div>
+          <div class="db-actions-row">
+            <button id="export-db-btn" class="btn-secondary" title="Export database as JSON">
+              <i data-lucide="download"></i> Export
+            </button>
+            <button id="clear-db-btn" class="btn-danger" title="Reset and delete database">
+              <i data-lucide="trash-2"></i> Clear DB
+            </button>
+          </div>
+        </div>
+
+        <!-- Agent Activity Console Log -->
+        <div class="console-card">
+          <div class="console-header">
+            <span class="console-title"><i data-lucide="terminal"></i> Agent Logs</span>
+            <button id="clear-console-btn" title="Clear logs">Clear</button>
+          </div>
+          <div class="console-body" id="agent-logs">
+            <div class="log-line text-muted">[System] Ready to run financial news research.</div>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- Center & Right: Dashboard Visuals -->
+      <main class="main-dashboard-panel">
+        
+        <!-- Summary Stats Grid -->
+        <div class="stats-grid">
+          
+          <!-- Sentiment Gauge Card -->
+          <div class="stat-card sentiment-summary-card">
+            <div class="stat-meta">
+              <span class="stat-title">Overall Sentiment Trend</span>
+              <i data-lucide="trending-up" id="trend-icon"></i>
+            </div>
+            <div class="stat-main">
+              <div class="sentiment-score-value" id="avg-sentiment-val">0.0</div>
+              <div class="sentiment-trend-badge" id="trend-badge">Neutral</div>
+            </div>
+            <div class="sentiment-slider-track">
+              <div class="sentiment-slider-marker" id="sentiment-marker" style="left: 50%;"></div>
+            </div>
+            <div class="slider-labels">
+              <span>-10 Bearish</span>
+              <span>0 Neutral</span>
+              <span>+10 Bullish</span>
+            </div>
+          </div>
+
+          <!-- Total Articles -->
+          <div class="stat-card">
+            <div class="stat-meta">
+              <span class="stat-title">Total Researched Articles</span>
+              <i data-lucide="newspaper" class="text-muted"></i>
+            </div>
+            <div class="stat-value" id="total-articles-val">0</div>
+            <div class="stat-subtext" id="sentiment-distribution-sub">0 positive, 0 negative</div>
+          </div>
+
+          <!-- Market Sentiment Health -->
+          <div class="stat-card">
+            <div class="stat-meta">
+              <span class="stat-title">Index Correlation Focus</span>
+              <i data-lucide="landmark" class="text-muted"></i>
+            </div>
+            <div class="stat-value" id="selected-index-name">BSE Sensex</div>
+            <div class="stat-subtext" id="selected-index-price">Current: -- (--%)</div>
+          </div>
+
+        </div>
+
+        <!-- Chart Container Card -->
+        <div class="chart-card">
+          <div class="chart-header-row">
+            <div class="chart-title-group">
+              <h3>Sentiment vs. Market Index Correlation</h3>
+              <p>Visualizes the 3-day Sentiment Moving Average overlaid on the index value</p>
+            </div>
+            <div class="chart-controls">
+              <label for="chart-index-select">Correlation Index:</label>
+              <select id="chart-index-select">
+                <option value="sensex">BSE Sensex (^BSESN)</option>
+                <option value="nifty">Nifty 50 (^NSEI)</option>
+                <option value="bank">Nifty Bank (Banking & Finance)</option>
+                <option value="it">Nifty IT (IT & Tech)</option>
+                <option value="auto">Nifty Auto (Automobile)</option>
+                <option value="pharma">Nifty Pharma (Pharma & Healthcare)</option>
+                <option value="fmcg">Nifty FMCG (FMCG)</option>
+              </select>
+            </div>
+          </div>
+          <div class="chart-body">
+            <div class="chart-canvas-container">
+              <canvas id="correlationChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- News Feed Container -->
+        <div class="news-feed-card">
+          <div class="news-feed-header">
+            <div class="feed-title-group">
+              <h3>Specialized AI News Database</h3>
+              <p id="news-count-label">Showing 0 articles</p>
+            </div>
+            <div class="feed-controls">
+              <input type="text" id="news-search-input" placeholder="Search headline, reasoning...">
+              <select id="news-sort-select">
+                <option value="date-desc">Newest First</option>
+                <option value="date-asc">Oldest First</option>
+                <option value="rating-desc">Highest Rated (+10)</option>
+                <option value="rating-asc">Lowest Rated (-10)</option>
+              </select>
+            </div>
+          </div>
+          <div class="news-list" id="news-feed-list">
+            <div class="feed-empty-state">
+              <i data-lucide="inbox"></i>
+              <p>No analyzed news in database. Configure your Gemini API Key and click "Run News Analysis" to start researching!</p>
+            </div>
+          </div>
+        </div>
+
+      </main>
+
+    </div>
+
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">
+    <span class="toast-message" id="toast-message">Message</span>
+  </div>
+
+  <!-- Client-side App JavaScript -->
+  <script src="app.js"></script>
+</body>
+</html>
